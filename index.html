@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KQ4SRN — Amateur Radio Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f4f5f7;
+  --surface:#ffffff;
+  --surface2:#f9fafb;
+  --border:#e5e7eb;
+  --border2:#d1d5db;
+  --text:#111827;
+  --text2:#6b7280;
+  --text3:#9ca3af;
+  --accent:#0f62fe;
+  --accent2:#e8f0fe;
+  --accent3:#dbeafe;
+  --green:#16a34a;
+  --green-bg:#f0fdf4;
+  --amber:#d97706;
+  --amber-bg:#fffbeb;
+  --red:#dc2626;
+  --red-bg:#fef2f2;
+  --radius:12px;
+  --radius-sm:8px;
+  --shadow:0 1px 3px rgba(0,0,0,0.06),0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md:0 4px 16px rgba(0,0,0,0.07),0 2px 6px rgba(0,0,0,0.04);
+}
+body{background:var(--bg);font-family:'DM Sans',sans-serif;color:var(--text);min-height:100vh;font-size:14px;line-height:1.5}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 28px;display:flex;align-items:center;justify-content:space-between;height:64px;position:sticky;top:0;z-index:100;box-shadow:var(--shadow)}
+.logo{display:flex;align-items:center;gap:14px}
+.callsign{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;color:var(--text);letter-spacing:-0.5px}
+.callsign span{color:var(--accent)}
+.badge{background:var(--accent2);color:var(--accent);font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;letter-spacing:0.3px}
+.header-right{display:flex;align-items:center;gap:20px}
+.utc{font-family:'DM Mono',monospace;font-size:13px;color:var(--text2);background:var(--surface2);border:1px solid var(--border);padding:5px 12px;border-radius:6px}
+.online{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--green);font-weight:500}
+.online-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.4}}
+nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 28px;display:flex;gap:2px;overflow-x:auto}
+.nav-btn{background:none;border:none;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;color:var(--text2);padding:12px 16px;cursor:pointer;border-bottom:2px solid transparent;transition:all 0.15s;white-space:nowrap;margin-bottom:-1px}
+.nav-btn:hover{color:var(--text);background:var(--surface2)}
+.nav-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+.layout{display:flex;gap:0}
+.main{flex:1;padding:24px 28px;max-width:1200px;margin:0 auto;width:100%}
+.section{display:none}
+.section.active{display:block}
+.section-title{font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:var(--text);margin-bottom:18px;display:flex;align-items:center;gap:10px}
+.section-title::before{content:'';width:4px;height:20px;background:var(--accent);border-radius:2px;display:block}
+.calc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.card-title{font-size:11px;font-weight:600;letter-spacing:0.8px;text-transform:uppercase;color:var(--text3);margin-bottom:16px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;font-weight:500;color:var(--text2);margin-bottom:4px}
+.field input,.field select{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;padding:8px 11px;border-radius:var(--radius-sm);outline:none;transition:border 0.15s,box-shadow 0.15s}
+.field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(15,98,254,0.08)}
+.btn{background:var(--accent);border:none;color:#fff;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;padding:9px 16px;border-radius:var(--radius-sm);cursor:pointer;width:100%;margin-top:4px;transition:all 0.15s}
+.btn:hover{background:#0050d8;box-shadow:0 2px 8px rgba(15,98,254,0.25)}
+.btn:active{transform:scale(0.98)}
+.btn-ghost{background:var(--surface2);border:1px solid var(--border);color:var(--text2);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;padding:7px 14px;border-radius:var(--radius-sm);cursor:pointer;transition:all 0.15s;white-space:nowrap}
+.btn-ghost:hover{background:var(--border);color:var(--text)}
+.result{margin-top:14px;padding:12px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);min-height:44px}
+.result-val{font-family:'DM Mono',monospace;font-size:20px;font-weight:500;color:var(--text)}
+.result-sub{font-size:11px;color:var(--text3);margin-top:3px}
+.result-empty{font-size:12px;color:var(--text3);font-style:italic}
+.result-error{font-size:12px;color:var(--red)}
+
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.stat{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;text-align:center}
+.stat-val{font-family:'DM Mono',monospace;font-size:22px;font-weight:500;color:var(--text)}
+.stat-lbl{font-size:10px;font-weight:600;letter-spacing:0.5px;text-transform:uppercase;color:var(--text3);margin-top:2px}
+.stat-good .stat-val{color:var(--green)}
+.stat-warn .stat-val{color:var(--amber)}
+
+.band-row{display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--border)}
+.band-row:last-child{border:none}
+.band-name{width:40px;font-family:'DM Mono',monospace;font-size:12px;color:var(--text2);font-weight:500}
+.band-bar{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.band-fill{height:100%;border-radius:3px;transition:width 0.5s ease}
+.fill-good{background:var(--green)}
+.fill-fair{background:var(--amber)}
+.fill-poor{background:var(--red)}
+.band-lbl{width:70px;text-align:right;font-size:11px;font-weight:600}
+.lbl-good{color:var(--green)}
+.lbl-fair{color:var(--amber)}
+.lbl-poor{color:var(--red)}
+
+.feed-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+.feed-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.feed-card-scroll{max-height:400px;overflow-y:auto}
+.feed-card-scroll::-webkit-scrollbar{width:4px}
+.feed-card-scroll::-webkit-scrollbar-track{background:transparent}
+.feed-card-scroll::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+.dx-header{display:grid;grid-template-columns:90px 90px 1fr 50px;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--border);font-size:10px;font-weight:600;letter-spacing:0.5px;text-transform:uppercase;color:var(--text3)}
+.dx-row{display:grid;grid-template-columns:90px 90px 1fr 50px;gap:8px;padding:7px 0;border-bottom:1px solid var(--bg);align-items:center;font-size:12px}
+.dx-row:last-child{border:none}
+.dx-freq{font-family:'DM Mono',monospace;color:var(--accent);font-size:12px}
+.dx-call{font-weight:600;color:var(--text)}
+.dx-info{color:var(--text2);font-size:11px}
+.dx-band-pill{background:var(--accent2);color:var(--accent);font-size:10px;font-weight:600;padding:2px 7px;border-radius:20px;text-align:center;white-space:nowrap}
+
+.swr-good{color:var(--green)}
+.swr-fair{color:var(--amber)}
+.swr-bad{color:var(--red)}
+
+.resistor-visual{display:flex;gap:8px;margin-top:12px;justify-content:center;align-items:center}
+.r-body{width:80px;height:28px;background:#f5deb3;border:1px solid #c8a96e;border-radius:4px;position:relative;display:flex;align-items:center;justify-content:space-around;padding:0 10px}
+.r-lead{width:16px;height:2px;background:#888}
+.r-band{width:10px;height:28px;border-radius:1px}
+
+.link-pill{display:inline-flex;align-items:center;gap:4px;background:var(--surface2);border:1px solid var(--border);color:var(--accent);font-size:11px;font-weight:600;padding:5px 11px;border-radius:20px;text-decoration:none;transition:all 0.15s;margin:3px}
+.link-pill:hover{background:var(--accent2);border-color:var(--accent)}
+.link-pill::after{content:'↗';font-size:10px}
+
+.qrz-input-row{display:flex;gap:8px}
+.qrz-input-row input{flex:1;text-transform:uppercase}
+.qrz-table{width:100%;font-size:12px;border-collapse:collapse;margin-top:10px}
+.qrz-table td{padding:6px 8px;border-bottom:1px solid var(--border)}
+.qrz-table td:first-child{color:var(--text2);font-weight:500;width:110px}
+.qrz-table tr:last-child td{border:none}
+
+.aprs-meta{font-size:12px;color:var(--text2);line-height:2;margin-bottom:14px}
+.aprs-meta strong{color:var(--text);font-weight:600}
+
+.ticker-wrap{background:var(--surface);border-bottom:1px solid var(--border);overflow:hidden;padding:7px 0}
+.ticker-inner{display:inline-flex;gap:32px;animation:ticker 60s linear infinite;white-space:nowrap;font-family:'DM Mono',monospace;font-size:11px;color:var(--text3)}
+.ticker-inner span{color:var(--accent);font-weight:500}
+@keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+.divider{height:1px;background:var(--border);margin:16px 0}
+.ext-links{display:flex;flex-wrap:wrap;gap:2px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+
+footer{background:var(--surface);border-top:1px solid var(--border);text-align:center;padding:16px;font-size:12px;color:var(--text3);margin-top:32px}
+footer strong{color:var(--text2);font-weight:600}
+
+@media(max-width:640px){
+  header{padding:0 16px}
+  .main{padding:16px}
+  .callsign{font-size:20px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div>
+      <div class="callsign">KQ<span>4</span>SRN</div>
+    </div>
+    <div class="badge">Amateur Radio</div>
+    <div class="badge" style="background:var(--green-bg);color:var(--green)">Grid EL98</div>
+  </div>
+  <div class="header-right">
+    <div class="online"><span class="online-dot"></span>Station Online</div>
+    <div class="utc" id="utcClock">00:00:00 UTC</div>
+  </div>
+</header>
+
+<div class="ticker-wrap">
+  <div class="ticker-inner" id="ticker">
+    <span>14.074</span> FT8 &nbsp;·&nbsp; <span>7.074</span> FT8 &nbsp;·&nbsp; <span>21.074</span> FT8 &nbsp;·&nbsp; <span>14.225</span> SSB &nbsp;·&nbsp; <span>146.520</span> FM &nbsp;·&nbsp; <span>3.573</span> FT8 &nbsp;·&nbsp; <span>18.100</span> FT8 &nbsp;·&nbsp; <span>28.074</span> FT8 &nbsp;·&nbsp; <span>50.313</span> FT8 &nbsp;·&nbsp; <span>144.390</span> APRS &nbsp;·&nbsp; <span>7.200</span> LSB &nbsp;·&nbsp; <span>21.225</span> SSB &nbsp;·&nbsp;
+    <span>14.074</span> FT8 &nbsp;·&nbsp; <span>7.074</span> FT8 &nbsp;·&nbsp; <span>21.074</span> FT8 &nbsp;·&nbsp; <span>14.225</span> SSB &nbsp;·&nbsp; <span>146.520</span> FM &nbsp;·&nbsp; <span>3.573</span> FT8 &nbsp;·&nbsp; <span>18.100</span> FT8 &nbsp;·&nbsp; <span>28.074</span> FT8 &nbsp;·&nbsp; <span>50.313</span> FT8 &nbsp;·&nbsp; <span>144.390</span> APRS &nbsp;·&nbsp; <span>7.200</span> LSB &nbsp;·&nbsp; <span>21.225</span> SSB &nbsp;·&nbsp;
+  </div>
+</div>
+
+<nav>
+  <button class="nav-btn active" onclick="show('calc',this)">Calculators</button>
+  <button class="nav-btn" onclick="show('solar',this)">Solar &amp; Propagation</button>
+  <button class="nav-btn" onclick="show('dx',this)">DX Cluster</button>
+  <button class="nav-btn" onclick="show('aprs',this)">APRS &amp; QRZ</button>
+  <button class="nav-btn" onclick="show('resources',this)">Resources</button>
+</nav>
+
+<div class="main">
+
+<!-- CALCULATORS -->
+<div id="sec-calc" class="section active">
+  <div class="section-title">Calculators</div>
+  <div class="calc-grid">
+
+    <div class="card">
+      <div class="card-title">Antenna Length</div>
+      <div class="field"><label>Frequency (MHz)</label><input type="number" id="ant-freq" value="14.074" step="0.001"></div>
+      <div class="field">
+        <label>Antenna Type</label>
+        <select id="ant-type">
+          <option value="half">Half-Wave Dipole</option>
+          <option value="quarter">Quarter-Wave Vertical</option>
+          <option value="5_8">5/8-Wave Vertical</option>
+          <option value="full">Full-Wave Loop</option>
+          <option value="jpole">J-Pole (approx)</option>
+        </select>
+      </div>
+      <button class="btn" onclick="calcAntenna()">Calculate</button>
+      <div class="result" id="ant-result"><div class="result-empty">Enter frequency to calculate</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Coax Loss &amp; SWR</div>
+      <div class="field">
+        <label>Coax Type</label>
+        <select id="coax-type">
+          <option value="rg8x">RG-8X</option>
+          <option value="rg58">RG-58</option>
+          <option value="rg8">RG-8 / LMR-400</option>
+          <option value="lmr240">LMR-240</option>
+          <option value="lmr600">LMR-600 / 9913</option>
+        </select>
+      </div>
+      <div class="field"><label>Frequency (MHz)</label><input type="number" id="coax-freq" value="14" step="1"></div>
+      <div class="field"><label>Run Length (feet)</label><input type="number" id="coax-len" value="100" step="1"></div>
+      <div class="field"><label>Forward Power (W)</label><input type="number" id="coax-fwd" value="100" step="1"></div>
+      <div class="field"><label>Reflected Power (W)</label><input type="number" id="coax-ref" value="5" step="0.1"></div>
+      <button class="btn" onclick="calcCoaxSWR()">Calculate</button>
+      <div class="result" id="coax-result"><div class="result-empty">Enter values to calculate</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Ohm's Law &amp; Power</div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:10px">Fill any two fields — third will be solved</div>
+      <div class="field"><label>Voltage (V)</label><input type="number" id="ohm-v" placeholder="unknown" step="0.01"></div>
+      <div class="field"><label>Current (A)</label><input type="number" id="ohm-i" placeholder="unknown" step="0.001"></div>
+      <div class="field"><label>Resistance (Ω)</label><input type="number" id="ohm-r" placeholder="unknown" step="0.01"></div>
+      <button class="btn" onclick="calcOhm()">Solve</button>
+      <div class="result" id="ohm-result"><div class="result-empty">Fill any two fields</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Frequency / Wavelength</div>
+      <div class="field"><label>Input Value</label><input type="number" id="fw-val" value="14.074" step="0.001"></div>
+      <div class="field">
+        <label>Convert</label>
+        <select id="fw-dir">
+          <option value="ftom">MHz → Wavelength (m)</option>
+          <option value="mtof">Wavelength (m) → MHz</option>
+          <option value="khztom">kHz → Wavelength (m)</option>
+        </select>
+      </div>
+      <button class="btn" onclick="calcFW()">Convert</button>
+      <div class="result" id="fw-result"><div class="result-empty">Enter value to convert</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Resistor Color Code</div>
+      <div class="field"><label>Resistance (Ω)</label><input type="number" id="res-val" value="4700" step="1"></div>
+      <div class="field">
+        <label>Tolerance</label>
+        <select id="res-tol">
+          <option value="gold">±5% (Gold)</option>
+          <option value="silver">±10% (Silver)</option>
+          <option value="brown">±1% (Brown)</option>
+          <option value="red">±2% (Red)</option>
+        </select>
+      </div>
+      <button class="btn" onclick="calcResistor()">Decode Bands</button>
+      <div class="result" id="res-result"><div class="result-empty">Enter resistance value</div></div>
+      <div class="resistor-visual" id="res-visual" style="display:none">
+        <div class="r-lead"></div>
+        <div class="r-body" id="r-body"></div>
+        <div class="r-lead"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">dB &amp; Power Ratio</div>
+      <div class="field">
+        <label>Mode</label>
+        <select id="db-mode">
+          <option value="ratio2db">Power Ratio → dB</option>
+          <option value="db2ratio">dB → Power Ratio</option>
+          <option value="watts2dbm">Watts → dBm</option>
+          <option value="dbm2watts">dBm → Watts</option>
+          <option value="snr">Signal Level → S-Units</option>
+        </select>
+      </div>
+      <div class="field"><label>Input Value</label><input type="number" id="db-val" value="100" step="0.1"></div>
+      <button class="btn" onclick="calcDB()">Calculate</button>
+      <div class="result" id="db-result"><div class="result-empty">Enter value to calculate</div></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- SOLAR & PROPAGATION -->
+<div id="sec-solar" class="section">
+  <div class="section-title">Solar &amp; Propagation</div>
+  <div class="feed-grid">
+
+    <div class="feed-card">
+      <div class="card-title">Space Weather</div>
+      <div class="stat-grid">
+        <div class="stat"><div class="stat-val">143</div><div class="stat-lbl">Solar Flux</div></div>
+        <div class="stat"><div class="stat-val">87</div><div class="stat-lbl">Sunspot No.</div></div>
+        <div class="stat stat-good"><div class="stat-val">2</div><div class="stat-lbl">K-Index</div></div>
+        <div class="stat stat-good"><div class="stat-val">12</div><div class="stat-lbl">A-Index</div></div>
+        <div class="stat"><div class="stat-val">B4.2</div><div class="stat-lbl">X-Ray</div></div>
+        <div class="stat stat-good"><div class="stat-val" style="font-size:14px">QUIET</div><div class="stat-lbl">Geo-Storm</div></div>
+      </div>
+      <div style="font-size:10px;color:var(--text3);margin-bottom:10px;font-style:italic">Sample values — live widget below</div>
+      <div class="ext-links">
+        <a class="link-pill" href="https://www.hamqsl.com/solar.html" target="_blank">HamQSL</a>
+        <a class="link-pill" href="https://www.spaceweather.com" target="_blank">SpaceWeather</a>
+        <a class="link-pill" href="https://www.swpc.noaa.gov" target="_blank">NOAA SWPC</a>
+        <a class="link-pill" href="https://www.solarham.net" target="_blank">SolarHam</a>
+      </div>
+    </div>
+
+    <div class="feed-card">
+      <div class="card-title">Band Conditions — EL98 (Orlando)</div>
+      <div id="band-conditions" style="margin-bottom:16px"></div>
+      <div class="divider"></div>
+      <div class="card-title" style="margin-bottom:10px">Live Solar Widget</div>
+      <div style="text-align:center">
+        <a href="https://www.hamqsl.com/solar.html" target="_blank">
+          <img src="https://www.hamqsl.com/solar101vhf.php" style="max-width:100%;border-radius:6px;border:1px solid var(--border)" alt="HF/VHF Solar Widget">
+        </a>
+      </div>
+      <div class="ext-links">
+        <a class="link-pill" href="https://pskreporter.info/pskmap.html?preset&callsign=KQ4SRN&timerange=86400" target="_blank">PSKReporter Map</a>
+        <a class="link-pill" href="https://www.voacap.com/hf/index.html" target="_blank">VOACAP</a>
+        <a class="link-pill" href="https://www.dxmaps.com/spots/mapg.php" target="_blank">DX Maps</a>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- DX CLUSTER -->
+<div id="sec-dx" class="section">
+  <div class="section-title">DX Cluster &amp; Spots</div>
+  <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center">
+    <div class="field" style="margin:0;flex:1;min-width:140px;max-width:220px">
+      <label style="display:block;font-size:12px;font-weight:500;color:var(--text2);margin-bottom:4px">Filter by Band</label>
+      <select id="dx-filter" onchange="filterDX()" style="width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;padding:7px 10px;border-radius:var(--radius-sm);outline:none">
+        <option value="all">All Bands</option>
+        <option value="160m">160m</option><option value="80m">80m</option><option value="40m">40m</option>
+        <option value="30m">30m</option><option value="20m">20m</option><option value="17m">17m</option>
+        <option value="15m">15m</option><option value="12m">12m</option><option value="10m">10m</option>
+        <option value="6m">6m</option><option value="2m">2m</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap">
+      <button class="btn-ghost" onclick="window.open('https://www.dxsummit.fi/','_blank')">DX Summit ↗</button>
+      <button class="btn-ghost" onclick="window.open('https://dxwatch.com','_blank')">DX Watch ↗</button>
+      <button class="btn-ghost" onclick="window.open('https://www.dx-world.net/dx-cluster/','_blank')">DX World ↗</button>
+    </div>
+  </div>
+  <div class="feed-card feed-card-scroll">
+    <div class="dx-header"><span>Frequency</span><span>DX Call</span><span>Info</span><span>Band</span></div>
+    <div id="dx-list"></div>
+    <div style="font-size:11px;color:var(--text3);margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-style:italic">
+      Demo spots shown — use links above for live DX cluster feeds
+    </div>
+  </div>
+</div>
+
+<!-- APRS & QRZ -->
+<div id="sec-aprs" class="section">
+  <div class="section-title">APRS Tracker &amp; QRZ Lookup</div>
+  <div class="feed-grid">
+
+    <div class="feed-card">
+      <div class="card-title">APRS — KQ4SRN</div>
+      <div class="aprs-meta">
+        <div><strong>Callsign</strong> KQ4SRN</div>
+        <div><strong>Grid Square</strong> EL98 (Orlando, FL)</div>
+        <div><strong>APRS Freq</strong> 144.390 MHz (NA Standard)</div>
+        <div><strong>Protocol</strong> APRS-IS / RF</div>
+        <div><strong>Symbol</strong> Home / House</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <a class="link-pill" href="https://aprs.fi/#!call=a%2FKQ4SRN&timerange=3600&tail=3600" target="_blank" style="justify-content:center;background:var(--accent2);border-color:var(--accent);padding:10px 16px;border-radius:var(--radius-sm)">Open APRS.fi Map for KQ4SRN</a>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <a class="link-pill" href="https://aprs.to/tracker/KQ4SRN" target="_blank">APRS.to</a>
+          <a class="link-pill" href="https://www.findu.com/cgi-bin/find.cgi?call=KQ4SRN" target="_blank">FindU</a>
+          <a class="link-pill" href="https://aprs.tools/station/KQ4SRN" target="_blank">APRS.tools</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="feed-card">
+      <div class="card-title">QRZ Callsign Lookup</div>
+      <div class="qrz-input-row" style="margin-bottom:10px">
+        <input type="text" id="qrz-input" placeholder="Enter callsign..." style="flex:1;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'DM Mono',monospace;font-size:14px;padding:8px 11px;border-radius:var(--radius-sm);outline:none;text-transform:uppercase" onkeydown="if(event.key==='Enter')lookupQRZ()" oninput="this.value=this.value.toUpperCase()">
+        <button class="btn" style="width:auto;padding:8px 16px;margin:0" onclick="lookupQRZ()">Look Up</button>
+      </div>
+      <div id="qrz-result"><div class="result-empty" style="font-size:12px;color:var(--text3);font-style:italic">Enter a callsign and press Look Up</div></div>
+      <div class="divider"></div>
+      <div class="card-title" style="margin-bottom:8px">My QRZ Profile</div>
+      <a class="link-pill" href="https://www.qrz.com/db/KQ4SRN" target="_blank" style="display:inline-flex">View KQ4SRN on QRZ.com</a>
+      <a class="link-pill" href="https://lotw.arrl.org" target="_blank">ARRL LoTW</a>
+      <a class="link-pill" href="https://www.eqsl.cc/" target="_blank">eQSL</a>
+    </div>
+
+  </div>
+</div>
+
+<!-- RESOURCES -->
+<div id="sec-resources" class="section">
+  <div class="section-title">Resources</div>
+  <div class="calc-grid">
+    <div class="card">
+      <div class="card-title">ARRL &amp; Licensing</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px">
+        <a class="link-pill" href="https://www.arrl.org" target="_blank">ARRL.org</a>
+        <a class="link-pill" href="https://hamstudy.org" target="_blank">HamStudy</a>
+        <a class="link-pill" href="https://hamexam.org" target="_blank">HamExam.org</a>
+        <a class="link-pill" href="https://www.fcc.gov/uls/index.htm" target="_blank">FCC ULS</a>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Digital Modes</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px">
+        <a class="link-pill" href="https://wsjt.sourceforge.io/" target="_blank">WSJT-X</a>
+        <a class="link-pill" href="https://www.js8call.com/" target="_blank">JS8Call</a>
+        <a class="link-pill" href="https://www.fldigi.com/" target="_blank">Fldigi</a>
+        <a class="link-pill" href="https://pskreporter.info/" target="_blank">PSKReporter</a>
+        <a class="link-pill" href="https://www.wspr.rocks/" target="_blank">WSPR.rocks</a>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">DX &amp; Contesting</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px">
+        <a class="link-pill" href="https://www.dxsummit.fi/" target="_blank">DX Summit</a>
+        <a class="link-pill" href="https://www.clublog.org/" target="_blank">Club Log</a>
+        <a class="link-pill" href="https://www.contestcalendar.com/" target="_blank">Contest Calendar</a>
+        <a class="link-pill" href="https://www.n1mm.com/" target="_blank">N1MM Logger+</a>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Florida / Local</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px">
+        <a class="link-pill" href="https://www.146.73.org/" target="_blank">LARA</a>
+        <a class="link-pill" href="https://www.flarc.net/" target="_blank">Florida ARC</a>
+        <a class="link-pill" href="https://www.repeaterbook.com/repeaters/Display_SS.php?state_id=12" target="_blank">FL Repeaters</a>
+        <a class="link-pill" href="https://www.arrl.org/sections?section=fl" target="_blank">ARRL Florida</a>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Logging &amp; Awards</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px">
+        <a class="link-pill" href="https://lotw.arrl.org" target="_blank">ARRL LoTW</a>
+        <a class="link-pill" href="https://www.eqsl.cc/" target="_blank">eQSL</a>
+        <a class="link-pill" href="https://www.qrzlogbook.com/" target="_blank">QRZ Logbook</a>
+        <a class="link-pill" href="https://hrdlog.com/" target="_blank">HRD Log</a>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Propagation</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px">
+        <a class="link-pill" href="https://www.voacap.com/hf/" target="_blank">VOACAP</a>
+        <a class="link-pill" href="https://www.hamqsl.com/solar.html" target="_blank">HamQSL Solar</a>
+        <a class="link-pill" href="https://www.dxmaps.com/" target="_blank">DX Maps</a>
+        <a class="link-pill" href="https://www.solarham.net" target="_blank">SolarHam</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<footer>
+  <strong>KQ4SRN</strong> &nbsp;·&nbsp; Amateur Radio Station &nbsp;·&nbsp; Orlando, Florida &nbsp;·&nbsp; Grid Square EL98 &nbsp;·&nbsp; 73 de KQ4SRN
+</footer>
+
+<script>
+function show(id,btn){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function updateClock(){
+  const n=new Date();
+  document.getElementById('utcClock').textContent=
+    String(n.getUTCHours()).padStart(2,'0')+':'+
+    String(n.getUTCMinutes()).padStart(2,'0')+':'+
+    String(n.getUTCSeconds()).padStart(2,'0')+' UTC';
+}
+setInterval(updateClock,1000);updateClock();
+
+function setResult(id,val,sub,type){
+  const el=document.getElementById(id);
+  if(type==='error'){el.innerHTML=`<div class="result-error">${val}</div>`;return}
+  el.innerHTML=`<div class="result-val">${val}</div>${sub?`<div class="result-sub">${sub}</div>`:''}`;
+}
+
+function calcAntenna(){
+  const f=parseFloat(document.getElementById('ant-freq').value);
+  const t=document.getElementById('ant-type').value;
+  if(!f||f<=0){setResult('ant-result','Invalid frequency','','error');return}
+  const c=299.792458;let len,sub;
+  if(t==='half'){len=c/f*0.5*0.95;sub=`Each leg: ${(len/2).toFixed(3)} m / ${(len/2*3.2808).toFixed(2)} ft`}
+  else if(t==='quarter'){len=c/f*0.25*0.95;sub='Quarter-wave vertical'}
+  else if(t==='5_8'){len=c/f*0.625;sub='5/8-wave vertical'}
+  else if(t==='full'){len=c/f;sub='Full-wave loop'}
+  else{len=c/f*0.75;sub='J-Pole approximate total length'}
+  setResult('ant-result',`${len.toFixed(3)} m / ${(len*3.2808).toFixed(2)} ft`,sub);
+}
+
+function calcCoaxSWR(){
+  const ct=document.getElementById('coax-type').value;
+  const f=parseFloat(document.getElementById('coax-freq').value);
+  const len=parseFloat(document.getElementById('coax-len').value);
+  const fwd=parseFloat(document.getElementById('coax-fwd').value);
+  const ref=parseFloat(document.getElementById('coax-ref').value);
+  if(!f||!len||!fwd){setResult('coax-result','Enter all values','','error');return}
+  const coaxDB={rg8x:[0.8,1.0,1.4,1.7,2.0,2.5,3.5],rg58:[1.1,1.5,2.1,2.6,3.1,4.0,5.8],rg8:[0.4,0.5,0.7,0.9,1.1,1.4,2.0],lmr240:[0.6,0.8,1.1,1.4,1.6,2.1,3.0],lmr600:[0.25,0.35,0.47,0.59,0.7,0.9,1.3]};
+  const freqs=[1.8,3.5,7,14,21,28,50];
+  let idx=freqs.length-1;
+  for(let i=0;i<freqs.length;i++){if(f<=freqs[i]){idx=i;break}}
+  const loss=(coaxDB[ct][idx]*len/100).toFixed(2);
+  let swrTxt='',swrClass='';
+  if(ref>=0&&ref<fwd){
+    const g=Math.sqrt(ref/fwd);
+    const swr=((1+g)/(1-g)).toFixed(2);
+    const rl=(-10*Math.log10(ref/fwd)).toFixed(1);
+    const eff=((fwd-ref)/fwd*100).toFixed(1);
+    const s=parseFloat(swr);
+    swrClass=s<1.5?'swr-good':s<2.5?'swr-fair':'swr-bad';
+    swrTxt=`<br><span class="${swrClass}" style="font-size:16px;font-family:'DM Mono',monospace">SWR ${swr}:1</span> <span style="font-size:11px;color:var(--text3)">· RL ${rl} dB · Eff ${eff}%</span>`;
+  }
+  document.getElementById('coax-result').innerHTML=`<div class="result-val">${loss} dB loss</div><div class="result-sub">${ct.toUpperCase()} · ${len}ft @ ${f} MHz${swrTxt}</div>`;
+}
+
+function calcOhm(){
+  const vEl=document.getElementById('ohm-v'),iEl=document.getElementById('ohm-i'),rEl=document.getElementById('ohm-r');
+  const V=vEl.value!==''?parseFloat(vEl.value):null;
+  const I=iEl.value!==''?parseFloat(iEl.value):null;
+  const R=rEl.value!==''?parseFloat(rEl.value):null;
+  let v='',sub='';
+  if(V!==null&&I!==null){v=`R = ${(V/I).toFixed(3)} Ω`;sub=`Power = ${(V*I).toFixed(3)} W`}
+  else if(V!==null&&R!==null){v=`I = ${(V/R).toFixed(4)} A`;sub=`Power = ${(V*V/R).toFixed(3)} W`}
+  else if(I!==null&&R!==null){v=`V = ${(I*R).toFixed(3)} V`;sub=`Power = ${(I*I*R).toFixed(3)} W`}
+  else{setResult('ohm-result','Fill any two fields','','error');return}
+  setResult('ohm-result',v,sub);
+}
+
+function calcFW(){
+  const val=parseFloat(document.getElementById('fw-val').value);
+  const dir=document.getElementById('fw-dir').value;
+  if(!val||val<=0){setResult('fw-result','Invalid input','','error');return}
+  let v='',sub='';
+  if(dir==='ftom'){const w=299.792458/val;v=`${w.toFixed(4)} m`;sub=`${val} MHz · ${(w*100).toFixed(2)} cm · ${(w*3.2808).toFixed(3)} ft`}
+  else if(dir==='mtof'){const f=299.792458/val;v=`${f.toFixed(6)} MHz`;sub=`${val} m wavelength → ${(f*1000).toFixed(3)} kHz`}
+  else{const w=299792.458/val;v=`${w.toFixed(4)} m`;sub=`${val} kHz · ${(w*100).toFixed(2)} cm`}
+  setResult('fw-result',v,sub);
+}
+
+const RCOLORS={black:'#111',brown:'#8B4513',red:'#cc0000',orange:'#e05c00',yellow:'#e6b800',green:'#16a34a',blue:'#1d4ed8',violet:'#7c3aed',gray:'#6b7280',white:'#d1d5db',gold:'#d97706',silver:'#9ca3af'};
+const RNAMES=['Black','Brown','Red','Orange','Yellow','Green','Blue','Violet','Gray'];
+const RMULT=[1,10,100,1000,10000,100000,1000000,10000000,100000000];
+function calcResistor(){
+  const v=parseInt(document.getElementById('res-val').value);
+  const tol=document.getElementById('res-tol').value;
+  if(!v||v<=0){setResult('res-result','Invalid resistance','','error');document.getElementById('res-visual').style.display='none';return}
+  const s=v.toString();
+  const d1=parseInt(s[0]),d2=parseInt(s[1]||'0');
+  const mult=v/(d1*10+d2);
+  let mi=-1;
+  for(let i=0;i<RMULT.length;i++){if(Math.abs(mult-RMULT[i])<0.01){mi=i;break}}
+  if(mi<0){setResult('res-result','Use a standard EIA value','','error');document.getElementById('res-visual').style.display='none';return}
+  const b1=RNAMES[d1],b2=RNAMES[d2],b3=RNAMES[mi];
+  const tolMap={gold:'gold',silver:'silver',brown:'brown',red:'red'};
+  const tc=tolMap[tol];
+  document.getElementById('res-result').innerHTML=`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <div style="text-align:center"><div style="width:18px;height:18px;border-radius:2px;background:${RCOLORS[b1.toLowerCase()]};border:1px solid rgba(0,0,0,0.15);display:inline-block"></div><div style="font-size:10px;color:var(--text3);margin-top:2px">${b1}</div></div>
+    <div style="text-align:center"><div style="width:18px;height:18px;border-radius:2px;background:${RCOLORS[b2.toLowerCase()]};border:1px solid rgba(0,0,0,0.15);display:inline-block"></div><div style="font-size:10px;color:var(--text3);margin-top:2px">${b2}</div></div>
+    <div style="text-align:center"><div style="width:18px;height:18px;border-radius:2px;background:${RCOLORS[b3.toLowerCase()]};border:1px solid rgba(0,0,0,0.15);display:inline-block"></div><div style="font-size:10px;color:var(--text3);margin-top:2px">${b3}</div></div>
+    <div style="text-align:center"><div style="width:18px;height:18px;border-radius:2px;background:${RCOLORS[tc]};border:1px solid rgba(0,0,0,0.15);display:inline-block"></div><div style="font-size:10px;color:var(--text3);margin-top:2px">${tol.charAt(0).toUpperCase()+tol.slice(1)}</div></div>
+  </div><div style="font-size:11px;color:var(--text3);margin-top:6px">${v.toLocaleString()} Ω &nbsp;·&nbsp; Bands: ${b1} · ${b2} · ${b3} · ${tol.charAt(0).toUpperCase()+tol.slice(1)}</div>`;
+  const body=document.getElementById('r-body');
+  body.innerHTML=[b1,b2,b3,tc].map(c=>`<div class="r-band" style="background:${RCOLORS[c.toLowerCase()]};border:1px solid rgba(0,0,0,0.2)"></div>`).join('');
+  document.getElementById('res-visual').style.display='flex';
+}
+
+function calcDB(){
+  const mode=document.getElementById('db-mode').value;
+  const v=parseFloat(document.getElementById('db-val').value);
+  if(isNaN(v)){setResult('db-result','Invalid input','','error');return}
+  let val='',sub='';
+  if(mode==='ratio2db'){val=`${(10*Math.log10(v)).toFixed(2)} dB`;sub=`Power ratio ${v} : 1`}
+  else if(mode==='db2ratio'){val=`${Math.pow(10,v/10).toFixed(4)} : 1`;sub=`${v} dB power ratio`}
+  else if(mode==='watts2dbm'){val=`${(10*Math.log10(v*1000)).toFixed(2)} dBm`;sub=`${v} W = ${(v*1000).toLocaleString()} mW`}
+  else if(mode==='dbm2watts'){val=`${(Math.pow(10,(v-30)/10)).toFixed(5)} W`;sub=`${v} dBm`}
+  else if(mode==='snr'){const s=Math.min(9,Math.max(1,Math.round(v/6)));val=`S${s}${s===9&&v>54?' +'+(v-54)+' dB':''}`;sub=`${v} dBµV signal level`}
+  setResult('db-result',val,sub);
+}
+
+const propBands=[
+  {b:'80m',s:0.45,l:'Fair'},{b:'40m',s:0.78,l:'Good'},{b:'30m',s:0.82,l:'Good'},
+  {b:'20m',s:0.92,l:'Excellent'},{b:'17m',s:0.85,l:'Good'},{b:'15m',s:0.72,l:'Fair'},
+  {b:'12m',s:0.60,l:'Fair'},{b:'10m',s:0.55,l:'Fair'},{b:'6m',s:0.25,l:'Poor'},
+];
+document.getElementById('band-conditions').innerHTML=propBands.map(p=>{
+  const cls=p.s>0.7?'good':p.s>0.4?'fair':'poor';
+  return `<div class="band-row"><span class="band-name">${p.b}</span><div class="band-bar"><div class="band-fill fill-${cls}" style="width:${Math.round(p.s*100)}%"></div></div><span class="band-lbl lbl-${cls}">${p.l}</span></div>`;
+}).join('');
+
+const dxSpots=[
+  {freq:'14.074',call:'JA1XMS',info:'FT8 -12dB · via W4BXQ',band:'20m'},
+  {freq:'7.074',call:'UA9XL',info:'FT8 -08dB · via K4ABC',band:'40m'},
+  {freq:'21.074',call:'VK2BNG',info:'FT8 +03dB · via W4DEF',band:'15m'},
+  {freq:'14.225',call:'ZL2BC',info:'SSB 59 · via N4GHI',band:'20m'},
+  {freq:'18.100',call:'9V1YC',info:'FT8 -14dB · via W4JKL',band:'17m'},
+  {freq:'28.074',call:'PY2XB',info:'FT8 +01dB · via K4MNO',band:'10m'},
+  {freq:'3.573',call:'W1AW',info:'FT8 -06dB · via W4PQR',band:'80m'},
+  {freq:'14.195',call:'5B4ALX',info:'SSB 57 · via N4STU',band:'20m'},
+  {freq:'10.136',call:'DL9ZP',info:'FT8 -18dB · via W4VWX',band:'30m'},
+  {freq:'24.915',call:'HL2CFY',info:'FT8 -09dB · via K4YZA',band:'12m'},
+  {freq:'50.313',call:'OE5RFM',info:'FT8 -03dB · via N4BCD',band:'6m'},
+  {freq:'144.174',call:'K4RX/B',info:'FT8 -11dB · via W4EFG',band:'2m'},
+  {freq:'7.195',call:'YB3MM',info:'SSB 55 · via K4HIJ',band:'40m'},
+  {freq:'21.225',call:'EA5BRE',info:'SSB 58 · via N4KLM',band:'15m'},
+  {freq:'14.074',call:'TF3CW',info:'FT8 -20dB · via W4NOP',band:'20m'},
+  {freq:'1.840',call:'CT1BWW',info:'FT8 -09dB · via K4QRS',band:'160m'},
+];
+let filteredDX=[...dxSpots];
+function renderDX(){
+  const el=document.getElementById('dx-list');
+  if(!filteredDX.length){el.innerHTML='<div style="padding:20px;text-align:center;color:var(--text3);font-size:12px;font-style:italic">No spots for selected band</div>';return}
+  el.innerHTML=filteredDX.map(s=>`<div class="dx-row"><span class="dx-freq">${s.freq}</span><span class="dx-call">${s.call}</span><span class="dx-info">${s.info}</span><span class="dx-band-pill">${s.band}</span></div>`).join('');
+}
+function filterDX(){
+  const f=document.getElementById('dx-filter').value;
+  filteredDX=f==='all'?[...dxSpots]:dxSpots.filter(s=>s.band===f);
+  renderDX();
+}
+renderDX();
+
+function lookupQRZ(){
+  const call=document.getElementById('qrz-input').value.trim().toUpperCase();
+  if(!call)return;
+  document.getElementById('qrz-result').innerHTML=`<div style="font-size:12px;color:var(--text3);font-style:italic">Opening QRZ.com for ${call}…</div>`;
+  window.open('https://www.qrz.com/db/'+call,'_blank');
+  setTimeout(()=>{
+    document.getElementById('qrz-result').innerHTML=`<table class="qrz-table"><tr><td>Callsign</td><td><strong>${call}</strong></td></tr><tr><td>Database</td><td>QRZ.com</td></tr><tr><td>Status</td><td style="color:var(--green);font-weight:600">Opened in new tab</td></tr><tr><td>Note</td><td style="color:var(--text3);font-size:11px">XML API requires QRZ subscription for embedded data</td></tr></table>`;
+  },500);
+}
+</script>
+</body>
+</html>
